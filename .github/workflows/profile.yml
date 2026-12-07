@@ -16,33 +16,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  cards:
+  activity:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Stats card
-        uses: stats-organization/github-readme-stats-action@v2
-        with:
-          card: stats
-          options: username=${{ github.repository_owner }}&show_icons=true&include_all_commits=true&hide=stars,contribs&rank_icon=github&hide_border=false&border_radius=16&bg_color=0b1020&title_color=22d3ee&icon_color=8b5cf6&text_color=c9d4f1&ring_color=8b5cf6&border_color=2a3768&custom_title=Mahin%27s%20GitHub%20stats
-          path: profile/stats.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Draw the activity dashboard
+        run: python3 scripts/activity.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_LOGIN: ${{ github.repository_owner }}
 
-      - name: Top languages card
-        uses: stats-organization/github-readme-stats-action@v2
-        with:
-          card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&langs_count=8&hide=batchfile,powershell&border_radius=16&bg_color=0b1020&title_color=22d3ee&text_color=c9d4f1&border_color=2a3768
-          path: profile/top-langs.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Commit cards
+      - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add profile/*.svg
-          git commit -m "Refresh profile cards" || exit 0
+          git add profile/activity.svg
+          git commit -m "Refresh activity dashboard" || exit 0
+          git pull --rebase
           git push
 
   snake:
@@ -53,8 +44,8 @@ jobs:
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/snake-light.svg?color_snake=#8b5cf6&color_dots=#ebedf0,#a5f3fc,#22d3ee,#8b5cf6,#5b21b6
-            dist/snake-dark.svg?palette=github-dark&color_snake=#22d3ee&color_dots=#161b22,#1e3a5f,#2563eb,#8b5cf6,#22d3ee
+            dist/snake-dark.svg?color_snake=#ffb547&color_dots=#151b25,#0f3d2b,#14704a,#25a86b,#3ddc97
+            dist/snake-light.svg?color_snake=#ffb547&color_dots=#ebedf0,#b8f0d4,#6fd9a6,#25a86b,#14704a
 
       - name: Publish to the output branch
         uses: crazy-max/ghaction-github-pages@v5
