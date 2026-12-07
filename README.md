@@ -3,6 +3,7 @@
 <img src="./assets/header.svg" width="100%" alt="Md Mahin Ahmed Bhuiyan: full-stack developer, embedded and IoT engineer, machine learning engineer, android developer.">
 
 <a href="https://github.com/Pranto-404?tab=repositories"><img src="https://img.shields.io/badge/GitHub-Pranto--404-0b1020?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="https://www.linkedin.com/in/md-mahin-ahmed-bhuiyan"><img src="https://img.shields.io/badge/LinkedIn-connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
 <a href="https://reelity-app.vercel.app"><img src="https://img.shields.io/badge/Reelity-live-8b5cf6?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=0b1020" alt="Reelity live"></a>
 <a href="https://forecash-bd.vercel.app"><img src="https://img.shields.io/badge/Forecash-live-34d399?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0b1020" alt="Forecash live"></a>
 <img src="https://komarev.com/ghpvc/?username=Pranto-404&label=Profile%20views&color=22d3ee&style=for-the-badge&abbreviated=true" alt="Profile views">
@@ -84,7 +85,7 @@ Precision-agriculture rover with a live Mission Control dashboard and an AI Plan
 ## Achievements
 
 <div align="center">
-<img src="./assets/trophies.svg" width="100%" alt="Trophy cabinet: 1st runner-up, FastRobox 1.0 IoT Hackathon. 2nd place, AI Talent Hunt.">
+<img src="./assets/trophies.svg" width="70%" alt="Trophy cabinet: 1st runner-up, FastRobox 1.0 IoT Hackathon. 2nd place, AI Talent Hunt.">
 </div>
 
 ## GitHub activity
