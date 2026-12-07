@@ -3,7 +3,6 @@
 <img src="./assets/header.svg" width="100%" alt="Md Mahin Ahmed Bhuiyan: full-stack developer, embedded and IoT engineer, machine learning engineer, android developer.">
 
 <a href="https://www.linkedin.com/in/md-mahin-ahmed-bhuiyan"><img src="https://img.shields.io/badge/LinkedIn-md--mahin--ahmed--bhuiyan-0a0d13?style=for-the-badge&logo=linkedin&logoColor=3ddc97&labelColor=0a0d13&color=1f2a3c" alt="LinkedIn"></a>
-<a href="https://github.com/Pranto-404?tab=repositories"><img src="https://img.shields.io/badge/Repositories-Pranto--404-0a0d13?style=for-the-badge&logo=github&logoColor=3ddc97&labelColor=0a0d13&color=1f2a3c" alt="Repositories"></a>
 <img src="https://komarev.com/ghpvc/?username=Pranto-404&label=profile%20views&color=1f2a3c&style=for-the-badge&abbreviated=true" alt="Profile views">
 
 </div>

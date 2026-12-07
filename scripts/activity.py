@@ -30,6 +30,7 @@ query($login: String!) {
       totalPullRequestReviewContributions
       totalIssueContributions
       restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 8) { repository { name } contributions { totalCount } }
       contributionCalendar { totalContributions weeks { contributionDays { date contributionCount weekday } } }
     }
     repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: PUSHED_AT, direction: DESC}) {
@@ -77,6 +78,7 @@ def mock():
             "contributionsCollection": {"totalCommitContributions": 196, "totalPullRequestContributions": 30,
                                         "totalPullRequestReviewContributions": 2, "totalIssueContributions": 3,
                                         "restrictedContributionsCount": 0,
+                                        "commitContributionsByRepository": [{"repository": {"name": n}, "contributions": {"totalCount": c}} for n, c in [("Forecash", 58), ("AgroNova", 41), ("Trajectiq", 33), ("Fastrobox", 24), ("Reelity", 19), ("Coldchain", 12)]],
                                         "contributionCalendar": {"totalContributions": total, "weeks": weeks}},
             "repositories": {"totalCount": 9, "nodes": [{"name": "x", "pushedAt": "", "languages": {"edges": [
                 {"size": s * 1000, "node": {"name": n, "color": c}} for n, c, s in langs]}}]}}
@@ -129,7 +131,7 @@ def build(u):
             lang[n] += e["size"]; colors[n] = e["node"]["color"] or "#8b949e"
     weekly = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in weeks]
 
-    W, H = 1200, 584
+    W, H = 1200, 606
     P = []
     css = """
 .in{opacity:0;animation:in .8s cubic-bezier(.16,1,.3,1) forwards}
@@ -149,12 +151,12 @@ def build(u):
     # header row
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
     P.append(f'<text x="32" y="44" font-family="{MONO}" font-size="14" fill="{DIM}">//</text>'
-             f'<text x="56" y="44" font-family="{MONO}" font-size="14" font-weight="600" fill="{ACC}">github activity · last 12 months</text>'
+             f'<text x="56" y="44" font-family="{MONO}" font-size="14" font-weight="600" fill="{ACC}">github activity</text>'
              f'<circle cx="{W - 32 - len("live · updated " + today) * 12.5 * .6 - 12:.0f}" cy="39.5" r="4" fill="{ACC}" class="live"/>'
              f'<text x="{W - 32}" y="44" text-anchor="end" font-family="{MONO}" font-size="12.5" fill="{DIM}">live · updated {today}</text>')
 
     # KPI tiles
-    kpis = [(f"{total:,}", "contributions"), (f"{cc['totalCommitContributions']:,}", "commits"),
+    kpis = [(f"{total:,}", "public contributions"), (f"{cc['totalCommitContributions']:,}", "commits"),
             (f"{cc['totalPullRequestContributions']:,}", "pull requests"), (f"{u['repositories']['totalCount']}", "public repos"),
             (f"{cur}d", "current streak"), (f"{longest}d", "longest streak")]
     gap, ty = 12, 66
@@ -166,57 +168,45 @@ def build(u):
                  f'<text x="{x + 18}" y="{ty + 46}" font-family="{MONO}" font-size="30" font-weight="700" fill="{col}">{esc(v)}</text>'
                  f'<text x="{x + 18}" y="{ty + 68}" font-family="{MONO}" font-size="12" fill="{DIM}">{esc(l)}</text></g>')
 
-    # heatmap
-    cell, cg = 13, 3
-    hx, hy = 64, 196
-    months, last_m = [], None
-    for wi, w in enumerate(weeks):
-        first = dt.date.fromisoformat(w["contributionDays"][0]["date"])
-        if first.month != last_m:
-            if last_m is not None or first.day <= 7:
-                months.append((wi, first.strftime("%b").lower()))
-            last_m = first.month
-        for d in w["contributionDays"]:
-            lv = level(d["contributionCount"], q)
-            delay = .3 + wi * .018 + d["weekday"] * .01
-            P.append(f'<rect class="cell" style="animation-delay:{delay:.3f}s" x="{hx + wi * (cell + cg)}" y="{hy + d["weekday"] * (cell + cg)}" '
-                     f'width="{cell}" height="{cell}" rx="3" fill="{LEVELS[lv]}"><title>{d["date"]}: {d["contributionCount"]}</title></rect>')
-    for wi, m in months:
-        if wi < len(weeks) - 2:
-            P.append(f'<text class="in" x="{hx + wi * (cell + cg)}" y="{hy - 10}" font-family="{MONO}" font-size="11" fill="{DIM}">{m}</text>')
-    for wd, lab in ((1, "mon"), (3, "wed"), (5, "fri")):
-        P.append(f'<text class="in" x="{hx - 10}" y="{hy + wd * (cell + cg) + 10}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{DIM}">{lab}</text>')
-    lx = hx + len(weeks) * (cell + cg) - 5 * (cell + cg) - 40
-    ly = hy + 7 * (cell + cg) + 14
-    P.append(f'<text x="{lx - 8}" y="{ly + 10}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{DIM}">less</text>')
-    for k, c in enumerate(LEVELS):
-        P.append(f'<rect x="{lx + k * 16}" y="{ly}" width="12" height="12" rx="3" fill="{c}"/>')
-    P.append(f'<text x="{lx + 5 * 16 + 4}" y="{ly + 10}" font-family="{MONO}" font-size="11" fill="{DIM}">more</text>')
-    hm_right = hx + len(weeks) * (cell + cg)
+    # commits by repository (left)
+    hy = 196
+    repos = [(r["repository"]["name"], r["contributions"]["totalCount"]) for r in cc.get("commitContributionsByRepository", [])]
+    repos = [r for r in repos if r[0].lower() != LOGIN.lower()][:6]
+    P.append(f'<text class="in" x="32" y="{hy - 10}" font-family="{MONO}" font-size="11" fill="{DIM}">where the commits went · last 12 months</text>')
+    bx, bwid = 170, 610
+    mxr = max([c for _, c in repos] or [1])
+    for i, (n, c) in enumerate(repos):
+        y = hy + 8 + i * 25
+        w = max(4, bwid * c / mxr)
+        P.append(f'<text class="in" style="animation-delay:{.4 + i * .07:.2f}s" x="{bx - 14}" y="{y + 12}" text-anchor="end" font-family="{SANS}" font-size="13.5" fill="{TXT}">{esc(n)}</text>'
+                 f'<rect x="{bx}" y="{y}" width="{bwid}" height="16" rx="4" fill="{PANEL}"/>'
+                 f'<rect class="hbar" style="animation-delay:{.5 + i * .07:.2f}s" x="{bx}" y="{y}" width="{w:.1f}" height="16" rx="4" fill="{ACC if i else AMB}" fill-opacity="{1 if i == 0 else .75 - i * .07:.2f}"/>'
+                 f'<text class="in" style="animation-delay:{1.1 + i * .07:.2f}s" x="{bx + w + 10:.1f}" y="{y + 12.5}" font-family="{MONO}" font-size="12" fill="{SUB}">{c}</text>')
     if best and best["contributionCount"]:
-        P.append(f'<text class="in" x="{hx}" y="{ly + 10}" font-family="{MONO}" font-size="11.5" fill="{SUB}">'
-                 f'{active} active days · best day <tspan fill="{AMB}">{best["contributionCount"]}</tspan> on {dt.date.fromisoformat(best["date"]).strftime("%d %b %Y")}</text>')
+        P.append(f'<text class="in" x="32" y="{hy + 8 + 6 * 25 + 14}" font-family="{MONO}" font-size="11.5" fill="{SUB}">'
+                 f'{active} active days · best day <tspan fill="{AMB}">{best["contributionCount"]}</tspan> contributions on {dt.date.fromisoformat(best["date"]).strftime("%d %b %Y")}</text>')
 
-    # weekday rhythm (right of heatmap)
-    rx0 = hm_right + 28
+    # weekday rhythm (right)
+    rx0 = 860
     rw = W - 32 - rx0
     P.append(f'<text class="in" x="{rx0}" y="{hy - 10}" font-family="{MONO}" font-size="11" fill="{DIM}">weekly rhythm</text>')
     mx = max(by_wd.values() or [1]) or 1
-    bw = (rw - 6 * 6) / 7
+    bw = (rw - 6 * 8) / 7
     names = "smtwtfs"
     for wd in range(7):
         v = by_wd[wd]
-        h = max(3, 96 * v / mx)
-        x = rx0 + wd * (bw + 6)
+        h = max(3, 120 * v / mx)
+        x = rx0 + wd * (bw + 8)
         col = AMB if v == mx else ACC
-        P.append(f'<rect class="bar" style="animation-delay:{.6 + wd * .07:.2f}s" x="{x:.1f}" y="{hy + 104 - h:.1f}" width="{bw:.1f}" height="{h:.1f}" rx="3" fill="{col}" fill-opacity="{.95 if v == mx else .55}"/>'
-                 f'<text x="{x + bw / 2:.1f}" y="{hy + 122}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{DIM}">{names[wd]}</text>')
+        P.append(f'<rect class="bar" style="animation-delay:{.6 + wd * .07:.2f}s" x="{x:.1f}" y="{hy + 128 - h:.1f}" width="{bw:.1f}" height="{h:.1f}" rx="3" fill="{col}" fill-opacity="{.95 if v == mx else .55}"/>'
+                 f'<text x="{x + bw / 2:.1f}" y="{hy + 146}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{DIM}">{names[wd]}</text>')
 
     # weekly trend line (bottom left)
-    by = 400
+    by = 424
     P.append(f'<line x1="32" x2="{W - 32}" y1="{by - 26}" y2="{by - 26}" stroke="{LINE}" stroke-dasharray="2 6"/>')
     tx, tw2, th = 32, 640, 120
-    P.append(f'<text class="in" x="{tx}" y="{by}" font-family="{MONO}" font-size="11" fill="{DIM}">contributions per week</text>')
+    P.append(f'<text class="in" x="{tx}" y="{by}" font-family="{MONO}" font-size="11" fill="{DIM}">momentum · contributions per week, last 20 weeks</text>')
+    weekly = weekly[-20:]
     mw = max(weekly or [1]) or 1
     pts = []
     for i, v in enumerate(weekly):
